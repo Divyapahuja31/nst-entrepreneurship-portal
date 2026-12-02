@@ -42,6 +42,57 @@ const staff = (user, path, fields) =>
   })
 
 describe('a student report', () => {
+  it('saves and submits evidence that is not attached to a checklist item', async () => {
+    const links = [
+      {
+        title: 'Interview notes',
+        url: 'https://example.test/notes',
+        check: 'interviews',
+      },
+      {
+        title: 'Prototype',
+        url: 'https://example.test/prototype',
+        check: 'prototype',
+      },
+      {
+        title: 'Confirmed milestone',
+        url: '',
+        check: 'milestone',
+        self_confirmed: true,
+      },
+      { title: 'Additional demo', url: 'https://example.test/demo' },
+    ]
+    const draft = await report(4, { evidence_links: links })
+    assert.equal(draft.status, 200, JSON.stringify(draft.body))
+    assert.equal(draft.body.submission.evidence_links.length, 4)
+    assert.equal(draft.body.submission.evidence_links[3].check, '')
+    const saved = await report(4, {
+      evidence_links: draft.body.submission.evidence_links,
+    })
+    assert.equal(saved.status, 200, JSON.stringify(saved.body))
+    const submitted = await report(4, { evidence_links: links, isSubmit: true })
+    assert.equal(submitted.status, 200, JSON.stringify(submitted.body))
+    assert.ok(submitted.body.submission.submitted_at)
+    const persisted = await BiWeeklySubmission.findById(
+      submitted.body.submission._id
+    ).lean()
+    assert.equal(persisted.evidence_links[3].url, links[3].url)
+    assert.equal(persisted.evidence_links[2].self_confirmed, true)
+  })
+
+  it('rejects malformed evidence details before attempting to save', async () => {
+    for (const link of [
+      { title: ' ', url: 'https://example.test/demo' },
+      { title: 'Demo', check: { unexpected: true } },
+      { title: 'Demo', self_confirmed: 'yes' },
+      [],
+    ]) {
+      const response = await report(4, { evidence_links: [link] })
+      assert.equal(response.status, 400, JSON.stringify(response.body))
+      assert.equal(await BiWeeklySubmission.countDocuments(), 0)
+    }
+  })
+
   it("can't be saved or submitted after its deadline", async () => {
     const res = await report(1, { isSubmit: true })
     assert.equal(res.status, 403)

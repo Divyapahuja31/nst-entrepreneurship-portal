@@ -459,7 +459,7 @@ it('publishes grouped terms and validates the grading mode while preserving the 
     .send({ name: title, layout })
     .expect(201)
   assert.deepEqual(template.columns, ['Subject', 'Practice', 'Final', 'Final'])
-  assert.equal(template.layout.terms[0].assessments[0].showAverage, true)
+  assert.equal(template.layout.terms[0].assessments[0].showAverage, undefined)
   const {
     body: { card },
   } = await admin.post(target).send({ templateId: template._id }).expect(201)
@@ -485,7 +485,7 @@ it('publishes grouped terms and validates the grading mode while preserving the 
   assert.equal(sentEmails.length, 0)
   assert.equal(await EmailNotification.countDocuments(), 0)
   const published = await student.get(studentPath).expect(200)
-  assert.deepEqual(published.body.report.layout.terms, layout.terms)
+  assert.deepEqual(published.body.report.layout.terms, template.layout.terms)
   assert.deepEqual(published.body.report.rows, rows)
 
   const legend = {
@@ -505,7 +505,7 @@ it('publishes grouped terms and validates the grading mode while preserving the 
     .put(target)
     .send({ ...next, publish: false })
     .expect(200)
-  assert.deepEqual(draft.body.card.draft.layout.terms, layout.terms)
+  assert.deepEqual(draft.body.card.draft.layout.terms, template.layout.terms)
   await student.get(studentPath).expect(200, published.body)
 
   const letterRows = [
@@ -520,7 +520,7 @@ it('publishes grouped terms and validates the grading mode while preserving the 
     .expect(200)
   const latest = await student.get(studentPath).expect(200)
   assert.equal(latest.body.report.layout.mode, 'letter')
-  assert.deepEqual(latest.body.report.layout.terms, layout.terms)
+  assert.deepEqual(latest.body.report.layout.terms, template.layout.terms)
   assert.deepEqual(latest.body.report.layout.legend, legend)
   assert.deepEqual(latest.body.report.rows, letterRows)
   const failure = await EmailNotification.findOne({

@@ -1,6 +1,7 @@
 import { after, before, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import request from 'supertest'
+import { calendarDate } from '@nst/shared/deadlines.js'
 
 import app from '../app.js'
 import KPI from '../models/kpi.js'
@@ -99,12 +100,13 @@ describe('due dates', () => {
     // 11:59:59 pm on 8 November in India.
     assert.equal(created.body.data.dueDate, '2026-11-08T18:29:59.999Z')
 
+    const tomorrow = calendarDate(Date.now() + 86400000)
     const edited = await as(data.users.owner).put(
       `/api/kpis/${data.kpis.alphaDraft._id}`,
-      { dueDate: '2026-12-01' }
+      { dueDate: tomorrow }
     )
     assert.equal(edited.status, 200)
-    assert.equal(edited.body.data.dueDate, '2026-12-01T18:29:59.999Z')
+    assert.equal(edited.body.data.dueDate, `${tomorrow}T18:29:59.999Z`)
   })
 
   it('migrates confirmed legacy dates once while preserving explicit instants', async () => {

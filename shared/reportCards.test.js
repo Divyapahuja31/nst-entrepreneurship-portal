@@ -4,7 +4,7 @@ import {
   DEFAULT_GRADE_LEGEND,
   gradeLayoutError,
   normalizeGradeLayout,
-  reportColumnAverages,
+  reportNumericSummary,
 } from './reportCards.js'
 
 const layout = {
@@ -23,7 +23,7 @@ const layout = {
   subjects: [{ name: 'Eating', max: 10 }],
 }
 
-test('averages only selected numeric columns and includes zero marks', () => {
+test('totals every numeric column and averages the totals, including zeros', () => {
   const rows = [
     ['Eating', '10.5', '60', ''],
     ['Dancing', ' 13.5 ', '70', 'invalid'],
@@ -33,36 +33,57 @@ test('averages only selected numeric columns and includes zero marks', () => {
     ['  ', '6', '100', '50'],
     ['Eating', '4.5', '70', ''],
   ]
-  assert.deepEqual(reportColumnAverages(layout, rows), [6, undefined, null])
+  // Eating's maximum is 10: 10.5 and 70 are invalid for that subject.
+  assert.deepEqual(reportNumericSummary(layout, rows), {
+    totals: [18, 335, null],
+    average: 176.5,
+  })
+  assert.deepEqual(reportNumericSummary({ ...layout, mode: 'letter' }, rows), {
+    totals: [],
+    average: null,
+  })
+  assert.deepEqual(reportNumericSummary(undefined, rows), {
+    totals: [],
+    average: null,
+  })
+})
+
+test('averages column sums, rather than individual cells or column means', () => {
+  const numeric = {
+    mode: 'numeric',
+    terms: [{ assessments: [{ max: 100 }, { max: 100 }] }],
+  }
   assert.deepEqual(
-    reportColumnAverages({ ...layout, mode: 'letter' }, rows),
-    []
+    reportNumericSummary(numeric, [
+      ['A', '10', '20'],
+      ['B', '30', '40'],
+    ]),
+    {
+      totals: [40, 60],
+      average: 50,
+    }
   )
-  assert.deepEqual(reportColumnAverages(undefined, rows), [])
+  assert.deepEqual(reportNumericSummary(numeric, [['A', '0', '']]), {
+    totals: [0, null],
+    average: 0,
+  })
+  assert.deepEqual(reportNumericSummary(numeric, [['A', '', '']]), {
+    totals: [null, null],
+    average: null,
+  })
 })
 
-test('rejects non-boolean average settings', () => {
-  const [term] = layout.terms
-  const [assessment] = term.assessments
+test('ignores old average visibility flags so every numeric column gets a total', () => {
+  const normalized = normalizeGradeLayout(layout)
   assert.equal(gradeLayoutError(layout), '')
-  assert.match(
-    gradeLayoutError({
-      ...layout,
-      terms: [
-        { ...term, assessments: [{ ...assessment, showAverage: 'false' }] },
-      ],
-    }),
-    /show an average/
+  assert.equal('showAverage' in normalized.terms[0].assessments[0], false)
+  assert.deepEqual(
+    reportNumericSummary(normalized, [['Eating', '8', '7', '']]),
+    {
+      totals: [8, 7, null],
+      average: 7.5,
+    }
   )
-})
-
-test('keeps the numeric average preferences when changing grading modes', () => {
-  const letters = normalizeGradeLayout({ ...layout, mode: 'letter' })
-  const numeric = normalizeGradeLayout({ ...letters, mode: 'numeric' })
-  const rows = [['Eating', '8', '70', '']]
-
-  assert.deepEqual(reportColumnAverages(letters, rows), [])
-  assert.deepEqual(reportColumnAverages(numeric, rows), [8, undefined, null])
 })
 
 test('a hidden subject maximum does not prevent using letter grades', () => {
@@ -81,7 +102,7 @@ test('a hidden subject maximum does not prevent using letter grades', () => {
   ])
 })
 
-test('shows averages on older numeric cards without an average setting', () => {
+test('totals older numeric cards without an average setting', () => {
   const monthly = {
     mode: 'numeric',
     terms: [1, 2].map(month => ({
@@ -96,5 +117,8 @@ test('shows averages on older numeric cards without an average setting', () => {
     ['Business & Metrics', '8', ''],
     ['Founder Behaviour', '9', ''],
   ]
-  assert.deepEqual(reportColumnAverages(monthly, rows), [7.75, null])
+  assert.deepEqual(reportNumericSummary(monthly, rows), {
+    totals: [31, null],
+    average: 31,
+  })
 })

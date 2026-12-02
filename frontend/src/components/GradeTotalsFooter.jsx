@@ -1,14 +1,14 @@
 import { TableCell, TableFooter, TableRow } from '@mui/material'
-import { reportColumnAverages } from '@nst/shared/reportCards.js'
+import { reportNumericSummary } from '@nst/shared/reportCards.js'
 import { SubjectCell } from './GradeTableHead'
 
 const markFormat = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 2,
 })
 
-export default function GradeAverageFooter({ layout, rows, actions = false }) {
-  const averages = reportColumnAverages(layout, rows)
-  if (!averages.some(average => average !== undefined)) {
+export default function GradeTotalsFooter({ layout, rows, actions = false }) {
+  const { totals, average } = reportNumericSummary(layout, rows)
+  if (!totals.length) {
     return null
   }
 
@@ -21,17 +21,22 @@ export default function GradeAverageFooter({ layout, rows, actions = false }) {
           scope="row"
           sx={{ ...emphasis, bgcolor: 'background.default' }}
         >
-          Average mark
+          Total
         </SubjectCell>
-        {averages.map((average, index) => (
+        {totals.map((total, index) => (
           <TableCell key={index} align="center" sx={emphasis}>
-            {average === null
-              ? '—'
-              : average === undefined
-                ? ''
-                : markFormat.format(average)}
+            {total === null ? '—' : markFormat.format(total)}
           </TableCell>
         ))}
+        {actions && <TableCell />}
+      </TableRow>
+      <TableRow>
+        <SubjectCell component="th" scope="row" sx={emphasis}>
+          Average of totals
+        </SubjectCell>
+        <TableCell colSpan={totals.length} align="center" sx={emphasis}>
+          {average === null ? '—' : markFormat.format(average)}
+        </TableCell>
         {actions && <TableCell />}
       </TableRow>
     </TableFooter>

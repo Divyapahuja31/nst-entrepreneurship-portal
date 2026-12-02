@@ -1,7 +1,7 @@
 import { Schema } from 'mongoose'
 
 const assessment = new Schema(
-  { id: String, name: String, max: Number, showAverage: Boolean },
+  { id: String, name: String, max: Number },
   { _id: false }
 )
 const term = new Schema(

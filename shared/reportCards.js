@@ -107,14 +107,6 @@ const termStructureError = layout => {
   ) {
     return `Use up to ${REPORT_CARD_LIMITS.assessments} assessment columns.`
   }
-  if (
-    assessments.some(
-      item =>
-        item.showAverage !== undefined && typeof item.showAverage !== 'boolean'
-    )
-  ) {
-    return 'Choose whether to show an average for each assessment.'
-  }
   return ''
 }
 
@@ -173,9 +165,6 @@ export const normalizeGradeLayout = layout => ({
       id: item.id,
       name: item.name.trim(),
       max: validMaximum(item.max) ? Number(item.max) : 100,
-      ...(typeof item.showAverage === 'boolean' && {
-        showAverage: item.showAverage,
-      }),
     })),
   })),
   ...(layout.subjects && {
@@ -216,17 +205,13 @@ export const reportGradeError = (
     : `Enter a mark from 0 to ${maximum}.`
 }
 
-// Each entry corresponds to an assessment column. Undefined means the
-// average is disabled, while null means there are no valid marks yet.
-// Older numeric layouts have no setting, so they show averages by default.
-export const reportColumnAverages = (layout, rows) => {
+// Numeric totals include valid marks and zeros. A column with
+// no valid marks stays null and does not contribute to the final average.
+export const reportNumericSummary = (layout, rows) => {
   if (layout?.mode !== 'numeric') {
-    return []
+    return { totals: [], average: null }
   }
-  return reportAssessments(layout).map((assessment, index) => {
-    if (assessment.showAverage === false) {
-      return undefined
-    }
+  const totals = reportAssessments(layout).map((assessment, index) => {
     let count = 0
     let total = 0
     for (const row of rows) {
@@ -247,8 +232,15 @@ export const reportColumnAverages = (layout, rows) => {
       count++
       total += readMark(grade)
     }
-    return count ? total / count : null
+    return count ? total : null
   })
+  const filled = totals.filter(total => total !== null)
+  return {
+    totals,
+    average: filled.length
+      ? filled.reduce((sum, total) => sum + total, 0) / filled.length
+      : null,
+  }
 }
 
 export const gradedReportError = (layout, rows) => {

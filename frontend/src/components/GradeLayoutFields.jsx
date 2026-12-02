@@ -1,8 +1,6 @@
 import {
   Box,
   Button,
-  Checkbox,
-  FormControlLabel,
   IconButton,
   MenuItem,
   Stack,
@@ -104,28 +102,6 @@ function TermFields({ term, position, layout, onChange, disabled }) {
               <TrashIcon fontSize="small" />
             </IconButton>
           </Stack>
-          {numeric && (
-            <FormControlLabel
-              label="Show column average"
-              disabled={disabled}
-              control={
-                <Checkbox
-                  size="small"
-                  checked={item.showAverage !== false}
-                  onChange={event =>
-                    updateAssessment(item.id, {
-                      showAverage: event.target.checked,
-                    })
-                  }
-                  slotProps={{
-                    input: {
-                      'aria-label': `Show column average for ${term.name || `term ${position}`}, ${item.name || `assessment ${index + 1}`}`,
-                    },
-                  }}
-                />
-              }
-            />
-          )}
         </Box>
       ))}
       <Button

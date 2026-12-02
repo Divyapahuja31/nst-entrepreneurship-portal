@@ -17,7 +17,7 @@ import {
   reportGradeError,
   subjectMarkMaximum,
 } from '@nst/shared/reportCards.js'
-import GradeAverageFooter from '../../components/GradeAverageFooter'
+import GradeTotalsFooter from '../../components/GradeTotalsFooter'
 import GradeTableHead, {
   SubjectCell,
   SubjectMaximum,
@@ -174,7 +174,7 @@ export default function GradeEntryTable({ layout, rows, setRows, disabled }) {
               </TableRow>
             )}
           </TableBody>
-          <GradeAverageFooter layout={layout} rows={rows} actions />
+          <GradeTotalsFooter layout={layout} rows={rows} actions />
         </Table>
       </TableContainer>
       <Button

@@ -60,6 +60,29 @@ const isValidEvidenceLink = link =>
     link.url === '' ||
     (typeof link.url === 'string' && isWebUrl(link.url.trim())))
 
+const hasEvidenceTitle = link =>
+  typeof link?.title === 'string' && Boolean(link.title.trim())
+
+const evidenceDetailsError = link => {
+  if (!hasEvidenceTitle(link)) {
+    return 'Give each evidence link a title'
+  }
+  if (
+    link.check !== undefined &&
+    link.check !== null &&
+    typeof link.check !== 'string'
+  ) {
+    return 'Evidence checklist references must be text'
+  }
+  if (
+    link.self_confirmed !== undefined &&
+    typeof link.self_confirmed !== 'boolean'
+  ) {
+    return 'Evidence confirmation must be true or false'
+  }
+  return null
+}
+
 // Returns an error message, or null when the evidence links are acceptable.
 export const validateEvidenceLinks = links => {
   if (links === undefined) {
@@ -67,6 +90,12 @@ export const validateEvidenceLinks = links => {
   }
   if (!Array.isArray(links) || links.length > MAX_EVIDENCE_LINKS) {
     return `Add at most ${MAX_EVIDENCE_LINKS} evidence links`
+  }
+  for (const link of links) {
+    const error = evidenceDetailsError(link)
+    if (error) {
+      return error
+    }
   }
   if (!links.every(isValidEvidenceLink)) {
     return 'Evidence links must be web addresses starting with http:// or https://'

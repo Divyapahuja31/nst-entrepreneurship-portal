@@ -13,9 +13,10 @@ const evidenceLinkSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    // Additional evidence can stand alone without a checklist reference.
     check: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     self_confirmed: {
